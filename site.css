@@ -84,3 +84,4 @@ dialog blockquote{margin:0;font:300 clamp(22px,2.5vw,32px)/1.36 var(--serif)}dia
 @media(prefers-reduced-motion:reduce){.faces img,.form-photo img{animation:none!important}html{scroll-behavior:auto}.tile,.tile.in:hover,.w,.pic,.pic img,.pic.in img,.pic.in:hover img{transition:none;transform:none}.tile,.w{opacity:1}.pic img{clip-path:none}}
 .form-page .hp{position:absolute;left:-9999px}#err{font-weight:600;color:var(--char);border-left:5px solid var(--sun);padding-left:14px}
 [hidden]{display:none!important}
+@media(max-width:360px){.head img{width:118px;height:auto}.head .btn{padding:10px 11px;font-size:15px}}
