@@ -6,12 +6,16 @@
  * the published ones. Staff sign in with their NeighborHealth staff app account:
  * this script asks that app whether the session is good and sends it nothing else.
  *
+ * When staff change a story, the patient's own words are kept in the ORIGINAL question.
+ * It sits in a second section that people filling in the form never reach.
+ *
  * Script properties hold only which responses are published. No story text.
  * @OnlyCurrentDoc
  */
 var STORY = 'Submit Your Experience Here';
 var NAME = 'Your name (optional)';
 var PERMISSION = 'Permission to publish (optional)';
+var ORIGINAL = 'Original response (staff only)';
 var STAFF_API = 'https://script.google.com/macros/s/AKfycbzckvzNL6yEqdDbBxsMoJrJAGuBnTryAXu3cUOg8FRopifr9ryR9GnH3cFKW-3-ezmSPQ/exec';
 
 /** Website: published stories only. */
@@ -72,7 +76,8 @@ function read(r, published) {
     // Tied to the exact wording staff approved: if the response changes any other way, it comes off the website.
     published: agreed && published['pub_' + hash(r.getId())] === hash(story + '\n' + name),
     story: story,
-    name: name
+    name: name,
+    original: clean(a[ORIGINAL]) // empty until staff change the story
   };
 }
 
@@ -87,14 +92,19 @@ function saveStory(id, story, name, publish) {
     try { was = read(form.getResponse(id), {}); }
     catch (err) { return { ok: false, error: 'That story is no longer in the form.' }; }
     if (!was.agreed) return { ok: false, error: 'This person did not agree to publish their story.' };
+    var original = was.original;
     CacheService.getScriptCache().remove('public');
     if (!publish) props.deleteProperty(key);
-    if ((story !== was.story || name !== was.name) && !editResponse(form, id, story, name)) {
-      return { ok: false, error: 'The form did not save the change. Please try again.' };
+    if (story !== was.story || name !== was.name) {
+      // copied once, at the first change, and never overwritten
+      original = original || was.story + (was.name ? '\n\nName: ' + was.name : '');
+      if (!editResponse(form, id, story, name, original)) {
+        return { ok: false, error: 'The form did not save the change. Please try again.' };
+      }
     }
     if (publish) props.setProperty(key, hash(story + '\n' + name));
     CacheService.getScriptCache().remove('public');
-    return { ok: true };
+    return { ok: true, original: original };
   } finally { lock.releaseLock(); }
 }
 
@@ -103,11 +113,12 @@ function saveStory(id, story, name, publish) {
  * response's own edit link, then reads the response back to be sure. Editing is
  * switched on in the form only for these few seconds.
  */
-function editResponse(form, id, story, name) {
+function editResponse(form, id, story, name, original) {
   var storyItem = find(form, STORY).asParagraphTextItem(), nameItem = find(form, NAME).asTextItem(), yes = agree(form);
-  var data = { pageHistory: '0' };
+  var data = { pageHistory: '0,1' };
   data[entry(form, storyItem.createResponse('x'))] = story;
   data[entry(form, nameItem.createResponse('x'))] = name;
+  data[entry(form, find(form, ORIGINAL).asParagraphTextItem().createResponse('x'))] = original;
   data[entry(form, yes)] = yes.getResponse()[0];
   var allowed = form.canEditResponse();
   form.setAllowResponseEdits(true);
@@ -117,7 +128,7 @@ function editResponse(form, id, story, name) {
       if (i) Utilities.sleep(1500);
       UrlFetchApp.fetch(url, { method: 'post', payload: data, muteHttpExceptions: true });
       var now = read(form.getResponse(id), {});
-      if (now.story === story && now.name === name && now.agreed) return true;
+      if (now.story === story && now.name === name && now.original === original && now.agreed) return true;
     }
     return false;
   } finally { form.setAllowResponseEdits(allowed); }
@@ -162,6 +173,17 @@ function failed(err) {
   return reply({ ok: false, error: 'Something went wrong. Please try again.' });
 }
 
+/** Run by hand once: adds the staff only section. People who fill in the form submit before reaching it. */
+function addOriginalQuestion() {
+  var form = FormApp.getActiveForm();
+  var there = form.getItems().some(function (i) { return i.getTitle().trim() === ORIGINAL; });
+  if (!there) {
+    form.addPageBreakItem().setTitle('Staff only').setGoToPage(FormApp.PageNavigationType.SUBMIT);
+    form.addParagraphTextItem().setTitle(ORIGINAL).setRequired(false);
+  }
+  checkForm();
+}
+
 /** Run by hand to test everything on a dummy response, which it deletes. */
 function checkForm() {
   var form = FormApp.getActiveForm(), before = form.canEditResponse(), count = form.getResponses().length;
@@ -169,12 +191,15 @@ function checkForm() {
     .withItemResponse(find(form, STORY).asParagraphTextItem().createResponse('Test original'))
     .withItemResponse(find(form, NAME).asTextItem().createResponse('Test'))
     .withItemResponse(agree(form)).submit();
-  var id = r.getId(), text = 'Test edited\nline two, ñ & "quotes"';
+  var id = r.getId(), text = 'Test edited\nline two, \u00f1 & "quotes"';
   try {
     var saved = saveStory(id, text, '', true), s = read(form.getResponse(id), PropertiesService.getScriptProperties().getProperties());
     console.log('Saved: ' + JSON.stringify(saved));
     console.log('Text matches: ' + (s.story === text) + ', name cleared: ' + (s.name === '') + ', permission kept: ' + s.agreed + ', published: ' + s.published);
-    saveStory(id, text, '', false);
+    console.log('Original kept: ' + (s.original === 'Test original\n\nName: Test'));
+    saveStory(id, 'Second edit', '', false);
+    s = read(form.getResponse(id), {});
+    console.log('Second edit saved: ' + (s.story === 'Second edit') + ', original still the first one: ' + (s.original === 'Test original\n\nName: Test'));
     console.log('Taken down: ' + !read(form.getResponse(id), PropertiesService.getScriptProperties().getProperties()).published);
   } finally {
     form.deleteResponse(id);
