@@ -2,29 +2,11 @@
   const $ = id => document.getElementById(id);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // CSV reader that handles quotes, commas and line breaks inside a story
-  const parse = t => {
-    const rows = []; let r = [], c = '', q = false;
-    t = t.replace(/^\uFEFF/, '');
-    for (let i = 0; i < t.length; i++) {
-      const ch = t[i];
-      if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
-      else if (ch === '"') q = true;
-      else if (ch === ',') { r.push(c); c = ''; }
-      else if (ch === '\n') { r.push(c); rows.push(r); r = []; c = ''; }
-      else if (ch !== '\r') c += ch;
-    }
-    if (c || r.length) { r.push(c); rows.push(r); }
-    const h = rows.shift().map(x => x.trim().toLowerCase());
-    return rows.map(v => Object.fromEntries(h.map((k, i) => [k, (v[i] || '').trim()]))).filter(o => o.story);
-  };
   let stories = [];
   if (window.STORY_ENDPOINT) {
     try { const r = await (await fetch(window.STORY_ENDPOINT)).json(); if (r.ok && r.stories) stories = r.stories; }
     catch (e) { console.error('Stories could not load', e); }
   }
-  if (!stories.length && window.SHOW_SAMPLES) stories = parse(window.SAMPLE_CSV);
-  else $('sampleNote').hidden = true;
   // quotes already public on neighborhealth.com take every other place at the start
   (window.FEATURED || []).forEach((s, k) => stories.splice(k * 2, 0, s));
   if (!stories.length) { document.querySelector('.wall').hidden = true; }
@@ -50,6 +32,7 @@
     const [f, alt, crop = ''] = photos.shift(), d = el('div', ('pic ' + crop).trim()), im = el('img');
     im.src = f; im.alt = alt; im.loading = 'lazy'; d.append(im); put(d);
   };
+  // With only four or five stories, photos and stories alternate like a checkerboard.
   // Nine stories at a time, always in full rows of three. The first set carries three photos,
   // and community photos fill whatever is missing from the last row.
   const PAGE = 9; let shown = 0, refresh = () => {};
@@ -63,7 +46,7 @@
     return t;
   };
   const add = () => {
-    const set = stories.slice(shown, shown + PAGE), slots = shown ? [] : [1, 3, 8];
+    const set = stories.slice(shown, shown + PAGE), slots = shown ? [] : set.length === 4 ? [0, 2, 4, 6, 8] : set.length === 5 ? [1, 3, 5, 7] : [1, 3, 8];
     const size = Math.ceil((set.length + slots.length) / 3) * 3, gap = size - set.length - slots.length;
     if (gap === 1) slots.push(size - 2); else if (gap === 2) slots.push(size - 3, size - 1);
     for (let k = 0, n = 0; k < size; k++) {

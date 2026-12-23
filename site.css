@@ -44,7 +44,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(100% 0 0 0);transform:scale(1.3);transition:clip-path 1.2s cubic-bezier(.7,0,.2,1),transform 2s cubic-bezier(.2,.7,.2,1)}.pic.in img{clip-path:inset(0);transform:scale(1.16)}
 @media(hover:hover){.tile.in:hover{transform:translateY(-10px) rotate(calc(var(--turn)*.25));box-shadow:0 22px 40px rgba(37,62,77,.24);transition-duration:.7s,.35s,.35s}.pic.in:hover img{transform:scale(1.24);transition-duration:.8s}.pic.pair.in:hover img{transform:scale(1.03)}}
 /* patient on the left, staff member on the right: no zoom, so both stay in the picture */
-.pic.pair img{object-position:18% 50%;transform-origin:35% 50%}.pic.pair.in img{transform:none}
+.pic.pair img{object-position:18% 50%;transform-origin:35% 50%;translate:none!important}.pic.pair.in img{transform:none}
 .tile.short p{font-size:clamp(24px,2.3vw,36px);line-height:1.2}
 .tile p{margin:0;font:300 clamp(20px,1.75vw,27px)/1.28 var(--serif)}
 .tile footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;font-size:16px;font-weight:600}
