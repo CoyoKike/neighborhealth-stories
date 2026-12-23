@@ -38,6 +38,7 @@ function doPost(e) {
     if (!isStaff(p.token)) return reply({ ok: false, auth: false, error: 'Your session has ended. Sign in again.' });
     if (p.action === 'list') return reply({ ok: true, stories: readAll() });
     if (p.action === 'save') return reply(saveStory(p.id, p.story, p.name, p.publish === 'yes'));
+    if (p.action === 'agree') return reply(addPermission(p.id));
     return reply({ ok: false, error: 'Unknown action.' });
   } catch (err) { return failed(err); }
 }
@@ -104,6 +105,28 @@ function saveStory(id, story, name, publish) {
     }
     if (publish) props.setProperty(key, hash(story + '\n' + name));
     CacheService.getScriptCache().remove('public');
+    return { ok: true, original: original };
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * The patient told staff later that the story can be published. Checks the permission box and
+ * keeps a dated note with the original response. It does not publish: staff still do that.
+ */
+function addPermission(id) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var form = FormApp.getActiveForm(), was;
+    try { was = read(form.getResponse(id), {}); }
+    catch (err) { return { ok: false, error: 'That story is no longer in the form.' }; }
+    if (was.agreed) return { ok: true, original: was.original };
+    PropertiesService.getScriptProperties().deleteProperty('pub_' + hash(id));
+    var original = (was.original || was.story + (was.name ? '\n\nName: ' + was.name : '')) +
+      '\n\nPermission to publish added by staff on ' + Utilities.formatDate(new Date(), 'America/New_York', 'MM/dd/yyyy');
+    if (!editResponse(form, id, was.story, was.name, original)) {
+      return { ok: false, error: 'The form did not save the change. Please try again.' };
+    }
     return { ok: true, original: original };
   } finally { lock.releaseLock(); }
 }
@@ -204,6 +227,20 @@ function checkForm() {
   } finally {
     form.deleteResponse(id);
     PropertiesService.getScriptProperties().deleteProperty('pub_' + hash(id));
+  }
+  var late = form.createResponse()
+    .withItemResponse(find(form, STORY).asParagraphTextItem().createResponse('Test late permission')).submit().getId();
+  try {
+    var props = PropertiesService.getScriptProperties();
+    console.log('No permission, publish refused: ' + !saveStory(late, 'x', '', true).ok);
+    console.log('Permission added: ' + JSON.stringify(addPermission(late)));
+    var l = read(form.getResponse(late), props.getProperties());
+    console.log('Agreed: ' + l.agreed + ', story same: ' + (l.story === 'Test late permission') + ', not published: ' + !l.published);
+    saveStory(late, l.story, '', true);
+    console.log('Published after staff publish: ' + read(form.getResponse(late), props.getProperties()).published);
+  } finally {
+    form.deleteResponse(late);
+    PropertiesService.getScriptProperties().deleteProperty('pub_' + hash(late));
   }
   console.log('Bad session refused: ' + !isStaff('x'));
   console.log('Responses same as before: ' + (form.getResponses().length === count) + ', edit setting same: ' + (form.canEditResponse() === before));
