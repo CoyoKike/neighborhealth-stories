@@ -44,7 +44,7 @@
   const cells = [], put = x => { const d = el('div', 'cell'); d.append(x); $('quilt').append(d); cells.push(d); io.observe(x); };
   // each word gets its own delay, so a story writes itself in as the tile lands
   const words = (p, text) => text.split(' ').forEach((w, k) => { const x = el('span', 'w', w); x.style.transitionDelay = 350 + Math.min(k, 40) * 28 + 'ms'; p.append(x, ' '); });
-  const photos = [['img/desk.webp', 'A staff member laughs while talking on the phone at the front desk'], ['https://www.neighborhealth.com/wp-content/uploads/2025/08/2025-04-10-NeighborHealth_0048.jpg', 'A patient smiles while a staff member checks his blood pressure'], ['img/care.webp', 'A staff member checks a patient’s blood pressure by a sunny window'], ['img/listen.webp', 'A doctor smiles as he listens to a patient'], ['img/speaker.webp', 'A staff member speaks at a NeighborHealth podium']];
+  const photos = [['img/desk.webp', 'A staff member laughs while talking on the phone at the front desk'], ['https://www.neighborhealth.com/wp-content/uploads/2025/08/2025-04-10-NeighborHealth_0048.jpg', 'A patient smiles while a staff member checks his blood pressure'], ['img/care.webp', 'A staff member checks a patient’s blood pressure by a sunny window'], ['img/ribbon.webp', 'Staff and neighbors cheer at a ribbon cutting'], ['img/speaker.webp', 'A staff member speaks at a NeighborHealth podium']];
   const photo = () => {
     if (!photos.length) return;
     const [f, alt] = photos.shift(), d = el('div', 'pic'), im = el('img');
