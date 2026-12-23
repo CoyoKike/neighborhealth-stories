@@ -1,0 +1,185 @@
+/**
+ * Recovery Services patient stories. Runs inside the Google Form.
+ *
+ * The form is the only place stories are kept. This script saves stories from the
+ * branded page, lets signed-in staff edit and publish them, and gives the website
+ * the published ones. Staff sign in with their NeighborHealth staff app account:
+ * this script asks that app whether the session is good and sends it nothing else.
+ *
+ * Script properties hold only which responses are published. No story text.
+ * @OnlyCurrentDoc
+ */
+var STORY = 'Submit Your Experience Here';
+var NAME = 'Your name (optional)';
+var PERMISSION = 'Permission to publish (optional)';
+var STAFF_API = 'https://script.google.com/macros/s/AKfycbzckvzNL6yEqdDbBxsMoJrJAGuBnTryAXu3cUOg8FRopifr9ryR9GnH3cFKW-3-ezmSPQ/exec';
+
+/** Website: published stories only. */
+function doGet() {
+  try {
+    var cache = CacheService.getScriptCache(), saved = cache.get('public');
+    if (saved) return reply(JSON.parse(saved));
+    var out = { ok: true, stories: readAll().filter(function (s) { return s.published; })
+      .map(function (s) { return { date: s.date, name: s.name, story: s.story }; }) };
+    var text = JSON.stringify(out);
+    if (text.length < 30000) cache.put('public', text, 300);
+    return reply(out);
+  } catch (err) { return failed(err); }
+}
+
+function doPost(e) {
+  try {
+    var p = (e && e.parameter) || {};
+    if (!p.action) return reply(submitStory(p));
+    if (!isStaff(p.token)) return reply({ ok: false, auth: false, error: 'Your session has ended. Sign in again.' });
+    if (p.action === 'list') return reply({ ok: true, stories: readAll() });
+    if (p.action === 'save') return reply(saveStory(p.id, p.story, p.name, p.publish === 'yes'));
+    return reply({ ok: false, error: 'Unknown action.' });
+  } catch (err) { return failed(err); }
+}
+
+function submitStory(p) {
+  if (p.website) return { ok: true }; // hidden field that only bots fill in
+  var story = String(p.story || '').trim();
+  var name = String(p.name || '').trim();
+  if (!story) return { ok: false, error: 'empty' };
+  if (story.length > 5000 || name.length > 100) return { ok: false, error: 'too long' };
+  var form = FormApp.getActiveForm();
+  if (!form.isAcceptingResponses()) return { ok: false, error: 'closed' };
+  var response = form.createResponse();
+  response.withItemResponse(find(form, STORY).asParagraphTextItem().createResponse(story));
+  if (name) response.withItemResponse(find(form, NAME).asTextItem().createResponse(name));
+  if (p.publish === 'yes') response.withItemResponse(agree(form));
+  response.submit();
+  return { ok: true };
+}
+
+/** Newest first. */
+function readAll() {
+  var published = PropertiesService.getScriptProperties().getProperties();
+  return FormApp.getActiveForm().getResponses().map(function (r) { return read(r, published); })
+    .filter(function (s) { return s.story; }).reverse();
+}
+
+function read(r, published) {
+  var a = {};
+  r.getItemResponses().forEach(function (i) { a[i.getItem().getTitle().trim()] = i.getResponse(); });
+  var story = clean(a[STORY]), name = clean(a[NAME]), agreed = !!(a[PERMISSION] && a[PERMISSION].length);
+  return {
+    id: r.getId(),
+    date: Utilities.formatDate(r.getTimestamp(), 'America/New_York', 'MM/dd/yyyy'),
+    agreed: agreed,
+    // Tied to the exact wording staff approved: if the response changes any other way, it comes off the website.
+    published: agreed && published['pub_' + hash(r.getId())] === hash(story + '\n' + name),
+    story: story,
+    name: name
+  };
+}
+
+function saveStory(id, story, name, publish) {
+  story = clean(story); name = clean(name);
+  if (!story) return { ok: false, error: 'The story is empty.' };
+  if (story.length > 5000 || name.length > 100) return { ok: false, error: 'That is too long.' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var form = FormApp.getActiveForm(), props = PropertiesService.getScriptProperties(), key = 'pub_' + hash(id), was;
+    try { was = read(form.getResponse(id), {}); }
+    catch (err) { return { ok: false, error: 'That story is no longer in the form.' }; }
+    if (!was.agreed) return { ok: false, error: 'This person did not agree to publish their story.' };
+    CacheService.getScriptCache().remove('public');
+    if (!publish) props.deleteProperty(key);
+    if ((story !== was.story || name !== was.name) && !editResponse(form, id, story, name)) {
+      return { ok: false, error: 'The form did not save the change. Please try again.' };
+    }
+    if (publish) props.setProperty(key, hash(story + '\n' + name));
+    CacheService.getScriptCache().remove('public');
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * Changes a submitted response. FormApp can't do this itself, so it posts to the
+ * response's own edit link, then reads the response back to be sure. Editing is
+ * switched on in the form only for these few seconds.
+ */
+function editResponse(form, id, story, name) {
+  var storyItem = find(form, STORY).asParagraphTextItem(), nameItem = find(form, NAME).asTextItem(), yes = agree(form);
+  var data = { pageHistory: '0' };
+  data[entry(form, storyItem.createResponse('x'))] = story;
+  data[entry(form, nameItem.createResponse('x'))] = name;
+  data[entry(form, yes)] = yes.getResponse()[0];
+  var allowed = form.canEditResponse();
+  form.setAllowResponseEdits(true);
+  try {
+    var url = form.getResponse(id).getEditResponseUrl().replace('/viewform', '/formResponse');
+    for (var i = 0; i < 3; i++) {
+      if (i) Utilities.sleep(1500);
+      UrlFetchApp.fetch(url, { method: 'post', payload: data, muteHttpExceptions: true });
+      var now = read(form.getResponse(id), {});
+      if (now.story === story && now.name === name && now.agreed) return true;
+    }
+    return false;
+  } finally { form.setAllowResponseEdits(allowed); }
+}
+
+function entry(form, itemResponse) {
+  return form.createResponse().withItemResponse(itemResponse).toPrefilledUrl().match(/entry\.\d+/)[0];
+}
+
+function agree(form) {
+  var box = find(form, PERMISSION).asCheckboxItem();
+  return box.createResponse([box.getChoices()[0].getValue()]);
+}
+
+function isStaff(token) {
+  if (!token) return false;
+  var r = UrlFetchApp.fetch(STAFF_API, { method: 'post', contentType: 'text/plain', muteHttpExceptions: true,
+    payload: JSON.stringify({ action: 'session', token: String(token) }) });
+  try { return JSON.parse(r.getContentText()).ok === true; } catch (err) { return false; }
+}
+
+function clean(text) { return String(text || '').replace(/\r\n?/g, '\n').trim(); }
+
+function hash(text) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+}
+
+function find(form, title) {
+  var items = form.getItems();
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].getTitle().trim() === title) return items[i];
+  }
+  throw new Error('Question not found: ' + title);
+}
+
+function reply(data) {
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function failed(err) {
+  console.error(err.message); // never logs a story
+  return reply({ ok: false, error: 'Something went wrong. Please try again.' });
+}
+
+/** Run by hand to test everything on a dummy response, which it deletes. */
+function checkForm() {
+  var form = FormApp.getActiveForm(), before = form.canEditResponse(), count = form.getResponses().length;
+  var r = form.createResponse()
+    .withItemResponse(find(form, STORY).asParagraphTextItem().createResponse('Test original'))
+    .withItemResponse(find(form, NAME).asTextItem().createResponse('Test'))
+    .withItemResponse(agree(form)).submit();
+  var id = r.getId(), text = 'Test edited\nline two, ñ & "quotes"';
+  try {
+    var saved = saveStory(id, text, '', true), s = read(form.getResponse(id), PropertiesService.getScriptProperties().getProperties());
+    console.log('Saved: ' + JSON.stringify(saved));
+    console.log('Text matches: ' + (s.story === text) + ', name cleared: ' + (s.name === '') + ', permission kept: ' + s.agreed + ', published: ' + s.published);
+    saveStory(id, text, '', false);
+    console.log('Taken down: ' + !read(form.getResponse(id), PropertiesService.getScriptProperties().getProperties()).published);
+  } finally {
+    form.deleteResponse(id);
+    PropertiesService.getScriptProperties().deleteProperty('pub_' + hash(id));
+  }
+  console.log('Bad session refused: ' + !isStaff('x'));
+  console.log('Responses same as before: ' + (form.getResponses().length === count) + ', edit setting same: ' + (form.canEditResponse() === before));
+}

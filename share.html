@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Share Your Story | NeighborHealth Recovery Services</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="form-page">
+<header class="head"><a href="index.html"><img src="img/logo.png" alt="NeighborHealth, back to stories" width="543" height="90"></a></header>
+<main id="main">
+  <div class="form-hero">
+  <div class="hero-copy">
+    <svg class="threads" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-50 260H400A400 400 0 0 1 800 660V900M400 -50V260A400 400 0 0 1 0 660H-50M400 260V900M-50 660H850"/></svg>
+    <p class="eyebrow">Recovery Services</p>
+    <h1>Share your experience</h1>
+    <p class="lede">We want to hear from you. Please feel free to share something positive that you've experienced in our department!</p>
+  </div>
+  <img class="form-photo" src="img/listen.webp" alt="A doctor smiles as he listens to a patient" width="1200" height="800">
+  </div>
+  <div class="form-side">
+  <form id="f">
+    <label for="s">Submit your experience here <span>(required)</span></label>
+    <textarea id="s" name="story" maxlength="5000" rows="7" required></textarea>
+    <label for="n">Your name <span>(optional)</span></label>
+    <input id="n" name="name" maxlength="100" type="text" autocomplete="off">
+    <p class="note" id="d">Before your story is published, our staff will edit out any private information so it is ready to share.</p>
+    <label class="chk"><input type="checkbox" name="publish" value="yes" aria-describedby="d"><span>I agree that NeighborHealth can share my story publicly on its website <span>(optional)</span></span></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="err" role="alert" hidden>Your story was not sent. Please try again.</p>
+    <button class="btn btn-cobalt" type="submit">Submit</button>
+  </form>
+  <div id="ok" tabindex="-1" hidden><h2>Thank you for sharing</h2><p>Our staff will read your story.</p><a class="btn btn-cobalt" href="index.html">See the stories</a></div>
+  </div>
+</main>
+<footer class="foot">
+  <div class="ft-top">
+    <div class="ft-brand"><a href="https://www.neighborhealth.com/en/"><img src="https://www.neighborhealth.com/wp-content/uploads/2024/05/brand-neighborhealth-white.svg" alt="NeighborHealth" width="336" height="46"></a>
+      <p>Since 1970, you and your community have been our priority. We are committed to the health and well-being of our neighbors throughout Greater Boston. That’s why we deliver great care that is compassionate and accessible to all.</p>
+      <ul class="ft-social"><li><a href="https://www.facebook.com/NeighborHealthOfficial" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8.600c0-.4.2-.6.6-.6z" fill="currentColor" stroke="none"/></svg></a></li><li><a href="https://www.youtube.com/@NeighborHealth" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="5.500" width="19" height="13" rx="4" fill="currentColor" stroke="none"/><path d="M10 9l5 3-5 3z" fill="#1E64AF" stroke="none"/></svg></a></li><li><a href="https://www.linkedin.com/company/neighborhealthofficial/" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3.600v11H4zM5.800 3.800a2 2 0 110 4 2 2 0 010-4zM10 9h3.400v1.600c.6-1.100 1.900-1.900 3.500-1.900 3.200 0 4.100 2 4.100 5V20h-3.600v-5.600c0-1.500-.4-2.500-1.800-2.500s-2 1-2 2.500V20H10z" fill="currentColor" stroke="none"/></svg></a></li><li><a href="https://www.instagram.com/neighborhealthofficial/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.700"/><circle cx="16.500" cy="7.500" r=".8" fill="currentColor"/></svg></a></li></ul></div>
+    <nav aria-label="Location areas"><h2>Location areas</h2><ul><li><a href="https://www.neighborhealth.com/en/community/east-boston/">East Boston</a></li><li><a href="https://www.neighborhealth.com/en/community/south-end/">South End</a></li><li><a href="https://www.neighborhealth.com/en/community/winthrop/">Winthrop</a></li><li><a href="https://www.neighborhealth.com/en/community/everett/">Everett</a></li><li><a href="https://www.neighborhealth.com/en/community/revere/">Revere</a></li></ul></nav>
+    <nav class="ft-quick" aria-label="Quick links"><h2>Quick links</h2><ul><li><a href="https://www.neighborhealth.com/en/patients-and-visitors/">Patients &amp; visitors</a></li><li><a href="https://www.neighborhealth.com/en/care-and-services/">Care &amp; services</a></li><li><a href="https://www.neighborhealth.com/en/community-health/">Community health</a></li><li><a href="https://www.neighborhealth.com/en/about/">About NeighborHealth</a></li><li><a href="https://www.neighborhealth.com/en/careers/">Careers</a></li><li><a href="https://www.neighborhealth.com/en/patients-and-visitors/mychart-info/">MyChart</a></li><li><a href="https://www.neighborhealth.com/providers/">Find a provider</a></li><li><a href="https://mychart.ebnhc.org/mychart/Authentication/Login?lang=english">Request an appointment</a></li><li><a href="https://www.neighborhealth.com/en/donate/">Donate</a></li><li><a href="https://www.neighborhealth.com/en/contact/">Contact</a></li></ul></nav>
+  </div>
+  <div class="ft-logos"><img src="https://www.neighborhealth.com/wp-content/uploads/2024/05/logo-wellsense.png" alt="WellSense Health Plan" height="44"><img src="https://www.neighborhealth.com/wp-content/uploads/2024/06/bmc_logo_white.svg" alt="Boston Medical Center" height="44"></div>
+  <div class="ft-legal"><ul><li><a href="https://www.neighborhealth.com/en/terms-of-use/">Terms of use</a></li><li><a href="https://www.neighborhealth.com/en/privacy/">Privacy &amp; security policy</a></li><li><a href="https://www.neighborhealth.com/en/medical-privacy/">Medical privacy</a></li><li><a href="https://www.neighborhealth.com/en/non-discrimination-notice/">Non-discrimination notice</a></li><li><a href="https://www.neighborhealth.com/en/patient-rights-and-responsibilities/">Patient rights &amp; responsibilities</a></li><li><a href="https://www.neighborhealth.com/en/national-health-service-corps-promise/">National health service corps promise</a></li><li><a href="https://www.neighborhealth.com/en/joint-commission-public-notice/">Joint commission public notice</a></li><li><a href="https://www.neighborhealth.com/accessibility-statement/">Accessibility</a></li></ul><a class="ft-tel" href="tel:+16175695800">617-569-5800</a></div>
+  <div class="ft-note"><p>Mock-up. Please do not enter real patient information.</p></div>
+</footer>
+<script src="config.js"></script>
+<script>
+const f=document.getElementById('f'),ok=document.getElementById('ok'),err=document.getElementById('err'),btn=f.querySelector('button');
+f.addEventListener('submit',async e=>{
+  e.preventDefault();err.hidden=true;
+  if(!f.story.value.trim()){f.story.value='';f.reportValidity();return}
+  btn.disabled=true;btn.textContent='Sending';
+  try{
+    if(window.STORY_ENDPOINT){
+      const r=await (await fetch(window.STORY_ENDPOINT,{method:'POST',body:new URLSearchParams(new FormData(f))})).json();
+      if(!r.ok)throw new Error(r.error);
+    }
+    f.reset();f.hidden=true;ok.hidden=false;ok.focus();scrollTo(0,0);
+  }catch(x){err.hidden=false}
+  btn.disabled=false;btn.textContent='Submit';
+});
+</script>
+</body>
+</html>
